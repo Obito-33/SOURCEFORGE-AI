@@ -12,8 +12,9 @@ SOURCEFORGE AI is planned as a web and Windows desktop workspace for inspecting 
 - [x] Responsive dark developer-tool dashboard.
 - [x] Input selection UI for APK, website URL, ZIP and GitHub repository.
 - [ ] Install dependencies and run a production build.
-- [ ] Backend API foundation.
-- [ ] Automated tests and CI.
+- [x] FastAPI backend foundation (`/api/health` and `/api/capabilities`).
+- [x] GitHub Actions build workflow added; first run exposed and is fixing an npm cache/lockfile configuration issue.
+- [ ] Confirm a successful production build and add automated tests.
 
 ### Planned capabilities
 - APK package inspection and resource extraction.
