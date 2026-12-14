@@ -23,18 +23,28 @@ export default function App() {
   const selected = inputKinds.find(x => x.name === kind)!;
   const chooseKind = (name: InputKind) => { setKind(name); setFileName(""); setSelectedFile(null); setReport(null); setNotice(`${name} selected. Add your source to prepare an analysis.`); };
 
-  const startAnalysis = async () => {\n    setReport(null);
+  const startAnalysis = async () => {
+    setReport(null);
     if (kind === "Website URL" || kind === "GitHub Repository") {
       if (!url.trim()) { setNotice("Please enter a URL first."); return; }
       try {
         const parsed = new URL(url);
         if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error();
       } catch { setNotice("Enter a valid http:// or https:// URL."); return; }
-      setNotice("Source captured. The analysis engine will be connected in the next development phase.");
+      setNotice("URL validation is ready. Website and GitHub fetching will be connected in a later phase.");
       return;
     }
-    if (!fileName) { setNotice(`Choose a ${kind === "APK" ? ".apk" : ".zip"} file first.`); return; }
-    setNotice(`${fileName} selected. Upload processing will be enabled when the analyzer backend is added.`);
+    if (!selectedFile) { setNotice(`Choose a ${kind === "APK" ? ".apk" : ".zip"} file first.`); return; }
+    setBusy(true);
+    try {
+      const result = await inspectArchive(selectedFile);
+      setReport(result);
+      setNotice(`Local inspection complete: ${result.totalFiles} files and ${result.folders} folders found.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not inspect this archive.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return <div className="app-shell">
