@@ -11,7 +11,7 @@ SOURCEFORGE AI is planned as a web and Windows desktop workspace for inspecting 
 - [x] React + TypeScript + Vite web workspace scaffold.
 - [x] Responsive dark developer-tool dashboard.
 - [x] Input selection UI for APK, website URL, ZIP and GitHub repository.
-- [ ] Install dependencies and run a production build.
+- [ ] Confirm dependencies install and the production build passes in CI.
 - [x] FastAPI backend foundation (`/api/health` and `/api/capabilities`).
 - [x] GitHub Actions build workflow added; first run exposed and is fixing an npm cache/lockfile configuration issue.
 - [ ] Confirm a successful production build and add automated tests.
@@ -39,4 +39,4 @@ npm run dev
 npm run build
 ```
 
-The analyzer UI is currently a frontend scaffold. File processing, network analysis, AI features, exports, and desktop packaging are not yet connected.
+The web UI can inspect ZIP/APK archive containers locally in the browser, list files, classify common source/config/assets, and preview one small source file. APK bytecode decompilation, website/GitHub fetching, AI explanations, project reconstruction, ZIP export, and Windows desktop packaging are not yet connected.
