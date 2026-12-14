@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { inspectArchive, type ArchiveReport } from "./lib/archiveInspector";
 import { Activity, ArrowUpRight, Boxes, Braces, CheckCircle2, ChevronDown, CircleHelp, Code2, FileArchive, FileCode2, FolderGit2, Globe2, Layers3, Menu, PackageSearch, ScanSearch, ShieldCheck, Sparkles, UploadCloud, X } from "lucide-react";
 
 type InputKind = "APK" | "Website URL" | "ZIP Project" | "GitHub Repository";
@@ -13,13 +14,16 @@ export default function App() {
   const [kind, setKind] = useState<InputKind>("ZIP Project");
   const [url, setUrl] = useState("");
   const [fileName, setFileName] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [report, setReport] = useState<ArchiveReport | null>(null);
+  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("Choose an input source to begin a new analysis.");
   const [mobileOpen, setMobileOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const selected = inputKinds.find(x => x.name === kind)!;
-  const chooseKind = (name: InputKind) => { setKind(name); setFileName(""); setNotice(`${name} selected. Add your source to prepare an analysis.`); };
+  const chooseKind = (name: InputKind) => { setKind(name); setFileName(""); setSelectedFile(null); setReport(null); setNotice(`${name} selected. Add your source to prepare an analysis.`); };
 
-  const startAnalysis = () => {
+  const startAnalysis = async () => {\n    setReport(null);
     if (kind === "Website URL" || kind === "GitHub Repository") {
       if (!url.trim()) { setNotice("Please enter a URL first."); return; }
       try {
@@ -50,9 +54,9 @@ export default function App() {
         <section className="section-heading"><div><div className="eyebrow">START HERE</div><h2>New analysis</h2><p>Select what you want SOURCEFORGE AI to inspect.</p></div><span className="step-label">01 <span>/</span> 03</span></section>
         <div className="input-grid">{inputKinds.map(item => { const Icon = item.icon; return <button key={item.name} className={`input-card ${kind === item.name ? "selected" : ""}`} onClick={() => chooseKind(item.name)}><div className="input-icon"><Icon size={20}/></div><div className="input-copy"><b>{item.name}</b><small>{item.detail}</small></div><span className="radio-mark">{kind === item.name && <CheckCircle2 size={17}/>}</span></button>; })}</div>
         <section className="source-panel"><div className="panel-top"><div><h3>{kind === "Website URL" ? "Enter website address" : kind === "GitHub Repository" ? "Connect a repository" : `Upload your ${kind === "APK" ? "APK package" : "ZIP project"}`}</h3><p>{kind === "Website URL" ? "We can only inspect pages and assets publicly accessible to the analyzer." : kind === "GitHub Repository" ? "Use a public repository URL or one you are authorized to access." : "Choose a local file to prepare it for inspection."}</p></div><span className="source-type">{kind.toUpperCase()}</span></div>
-          {(kind === "Website URL" || kind === "GitHub Repository") ? <div className="url-entry"><div className="url-input"><Globe2 size={18}/><input value={url} onChange={e => setUrl(e.target.value)} placeholder={kind === "Website URL" ? "https://example.com" : "https://github.com/owner/repository"}/></div><button className="primary-button" onClick={startAnalysis}>Prepare analysis <ArrowUpRight size={17}/></button></div> : <button className="drop-zone" onClick={() => fileRef.current?.click()}><input ref={fileRef} type="file" accept={selected.accept} hidden onChange={e => setFileName(e.target.files?.[0]?.name ?? "")}/><div className="upload-icon"><UploadCloud size={23}/></div><b>{fileName || "Click to browse your files"}</b><span>{fileName ? "File selected" : kind === "APK" ? "APK package · Select one file" : "ZIP archive · Select one file"}</span></button>}
-          {kind !== "Website URL" && kind !== "GitHub Repository" && <div className="panel-footer"><span><ShieldCheck size={14}/> File handling will be local-first where supported</span><button className="primary-button" onClick={startAnalysis}>Prepare analysis <ArrowUpRight size={17}/></button></div>}
-          <div className="notice" role="status"><Activity size={15}/>{notice}</div>
+          {(kind === "Website URL" || kind === "GitHub Repository") ? <div className="url-entry"><div className="url-input"><Globe2 size={18}/><input value={url} onChange={e => setUrl(e.target.value)} placeholder={kind === "Website URL" ? "https://example.com" : "https://github.com/owner/repository"}/></div><button className="primary-button" onClick={startAnalysis}>Prepare analysis <ArrowUpRight size={17}/></button></div> : <button className="drop-zone" onClick={() => fileRef.current?.click()}><input ref={fileRef} type="file" accept={selected.accept} hidden onChange={e => { const file = e.target.files?.[0] ?? null; setSelectedFile(file); setFileName(file?.name ?? ""); setReport(null); }}/><div className="upload-icon"><UploadCloud size={23}/></div><b>{fileName || "Click to browse your files"}</b><span>{fileName ? "File selected" : kind === "APK" ? "APK package · Select one file" : "ZIP archive · Select one file"}</span></button>}
+          {kind !== "Website URL" && kind !== "GitHub Repository" && <div className="panel-footer"><span><ShieldCheck size={14}/> File handling will be local-first where supported</span><button className="primary-button" onClick={startAnalysis}>{busy ? "Inspecting..." : "Inspect archive"} <ArrowUpRight size={17}/></button></div>}
+          <div className="notice" role="status"><Activity size={15}/>{notice}</div>\n          {report && <section className="report-panel" aria-live="polite"><div className="report-heading"><h3>Local archive report</h3><span>ON THIS DEVICE</span></div><div className="report-stats"><div><b>{report.totalFiles}</b><small>Files</small></div><div><b>{report.folders}</b><small>Folders</small></div><div><b>{report.sourceFiles}</b><small>Source</small></div><div><b>{report.configFiles}</b><small>Config</small></div><div><b>{report.assets}</b><small>Assets</small></div></div><h4>File map (first 500 files)</h4><div className="file-map">{report.entries.map(entry => <div className="file-row" key={entry.path}><span>{entry.path}</span><small>{entry.category}</small></div>)}</div>{report.previewText && <><h4>Source preview: {report.previewPath}</h4><pre className="source-preview">{report.previewText}</pre></>}{report.warnings.map(warning => <p className="report-warning" key={warning}>{warning}</p>)}</section>}
         </section>
         <section className="capabilities"><div className="section-heading compact"><div><div className="eyebrow">TOOLKIT</div><h2>What you can explore</h2></div><span className="coming-label">BUILDING IN PHASES</span></div><div className="cap-grid"><div><ScanSearch/><b>Project analysis</b><p>Inspect files, folders, assets and dependencies.</p></div><div><Braces/><b>Code explanations</b><p>Understand what source code does in plain language.</p></div><div><Boxes/><b>Reconstruction</b><p>Recreate editable files while labeling generated code.</p></div><div><FileArchive/><b>Export project</b><p>Package an organized project as a ZIP archive.</p></div></div></section>
         <footer><span>© 2026 SOURCEFORGE AI</span><span>Built for transparent project understanding <Sparkles size={13}/></span></footer>
