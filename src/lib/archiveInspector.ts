@@ -42,7 +42,8 @@ export async function inspectArchive(file: File): Promise<ArchiveReport> {
     if (configNames.has(baseName) || baseName.endsWith(".config")) category = "config";
     else if (sourceExtensions.has(ext)) category = "source";
     else if (/\.(png|jpe?g|gif|webp|svg|ico|mp3|wav|mp4|pdf|ttf|woff2?)$/i.test(entry.name)) category = "asset";
-    return { path: entry.name, size: entry._data?.uncompressedSize ?? 0, category };
+    const internalData = (entry as unknown as { _data?: { uncompressedSize?: number } })._data;
+    return { path: entry.name, size: internalData?.uncompressedSize ?? 0, category };
   }).sort((a, b) => a.path.localeCompare(b.path));
 
   const previewCandidate = entries.find((entry) => entry.category === "source" && entry.size <= 160_000);
